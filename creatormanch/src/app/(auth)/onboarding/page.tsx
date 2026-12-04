@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { OnboardingClient } from "@/features/onboarding/onboarding-client";
 import { hasCompletedConsents } from "@/lib/consents";
 import { getAuthenticatedUser } from "@/lib/dal";
 
-export default async function OnboardingPage() {
+async function OnboardingContent() {
   const session = await getAuthenticatedUser();
 
   if (!session) {
@@ -37,5 +38,19 @@ export default async function OnboardingPage() {
       fullName={session.appUser.fullName}
       consentsComplete={consentsComplete}
     />
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col justify-center px-6 py-12 text-muted-foreground">
+          Loading onboarding…
+        </main>
+      }
+    >
+      <OnboardingContent />
+    </Suspense>
   );
 }

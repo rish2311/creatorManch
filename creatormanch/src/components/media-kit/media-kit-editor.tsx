@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -89,6 +90,16 @@ export function MediaKitEditor({
   );
   const [packageState, packageAction] = useActionState(addPackage, initial);
   const [avatarState, avatarAction] = useActionState(uploadAvatar, initial);
+  const [publishState, setPublishActionState] =
+    useState<MediaKitActionState>(initial);
+  const [publishPending, startPublishTransition] = useTransition();
+
+  function handlePublish(publish: boolean) {
+    startPublishTransition(async () => {
+      const result = await setPublishState(publish);
+      setPublishActionState(result);
+    });
+  }
 
   return (
     <div className="space-y-6 px-4 py-4 lg:px-6">
@@ -102,17 +113,30 @@ export function MediaKitEditor({
               : " · Ready to publish"}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setPublishState(false)}
-          >
-            Unpublish
-          </Button>
-          <Button type="button" onClick={() => setPublishState(true)}>
-            {profile.isPublished ? "Published" : "Publish"}
-          </Button>
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex items-center gap-2">
+            {profile.isPublished ? (
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/${profile.username}`}>View public kit</Link>
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={publishPending}
+              onClick={() => handlePublish(false)}
+            >
+              Unpublish
+            </Button>
+            <Button
+              type="button"
+              disabled={publishPending}
+              onClick={() => handlePublish(true)}
+            >
+              {profile.isPublished ? "Published" : "Publish"}
+            </Button>
+          </div>
+          <ActionMessage state={publishState} />
         </div>
       </div>
 

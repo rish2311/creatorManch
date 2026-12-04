@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileText, Home, Megaphone, Settings } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { scaffoldsEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
@@ -59,15 +60,57 @@ function YouTubeIcon({ className }: { className?: string }) {
   );
 }
 
-type CreatorSidebarProps = {
-  className?: string;
+export type CreatorSidebarSocialAccount = {
+  platform: "instagram" | "youtube";
+  handle: string | null;
+  followerCount: number | null;
 };
 
-export function CreatorSidebar({ className }: CreatorSidebarProps) {
+type CreatorSidebarProps = {
+  className?: string;
+  fullName?: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  isPublished?: boolean;
+  socialAccounts?: CreatorSidebarSocialAccount[];
+};
+
+function formatCompactCount(count: number): string {
+  if (count >= 1_000_000) {
+    const val = count / 1_000_000;
+    return `${Number.isInteger(val) ? val : val.toFixed(1)}M`;
+  }
+  if (count >= 1_000) {
+    const val = count / 1_000;
+    return `${val >= 100 || Number.isInteger(val) ? Math.round(val) : val.toFixed(1)}K`;
+  }
+  return String(count);
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "C";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function CreatorSidebar({
+  className,
+  fullName = "Creator",
+  username = null,
+  avatarUrl = null,
+  isPublished = false,
+  socialAccounts = [],
+}: CreatorSidebarProps) {
   const pathname = usePathname();
   const menuLinks = scaffoldsEnabled()
     ? [...baseMenuLinks, ...scaffoldMenuLinks]
     : baseMenuLinks;
+
+  const displayName = fullName.trim() || "Creator";
+  const initials = getInitials(displayName);
+  const instagram = socialAccounts.find((a) => a.platform === "instagram");
+  const youtube = socialAccounts.find((a) => a.platform === "youtube");
 
   return (
     <aside
@@ -91,29 +134,64 @@ export function CreatorSidebar({ className }: CreatorSidebarProps) {
       </Link>
 
       <div className="mb-4 flex flex-col items-start gap-2 px-1">
-        <div className="relative size-[56px] overflow-hidden rounded-full ring-2 ring-[#ECEAF7]">
-          <Image
-            src="/avatar-ananya.jpg"
-            alt="Ananya Sharma"
-            fill
-            className="object-cover"
-            sizes="56px"
-            priority
-          />
-        </div>
-        <div>
-          <p className="text-[13px] font-semibold text-cm-indigo">Ananya Sharma</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#6B7280]">
-            <span className="inline-flex items-center gap-1">
-              <InstagramIcon className="size-3 text-[#E1306C]" />
-              <span className="font-medium text-cm-indigo">128K</span>
-            </span>
-            <span className="h-3 w-px bg-[#E5E7EB]" aria-hidden />
-            <span className="inline-flex items-center gap-1">
-              <YouTubeIcon className="size-3 text-[#FF0000]" />
-              <span className="font-medium text-cm-indigo">46K</span>
-            </span>
-          </div>
+        <Avatar className="size-[56px] ring-2 ring-[#ECEAF7]">
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt={displayName} />
+          ) : null}
+          <AvatarFallback className="bg-[#EEF0FF] text-base font-bold text-[#2D3394]">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 max-w-full">
+          <p className="truncate text-[13px] font-semibold text-cm-indigo">
+            {displayName}
+          </p>
+          {username ? (
+            isPublished ? (
+              <Link
+                href={`/${username}`}
+                className="block truncate text-[11px] text-[#6B7280] hover:text-[#2D3394] hover:underline"
+              >
+                @{username}
+              </Link>
+            ) : (
+              <p className="truncate text-[11px] text-[#6B7280]">@{username}</p>
+            )
+          ) : null}
+          {instagram || youtube ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#6B7280]">
+              {instagram ? (
+                <span className="inline-flex items-center gap-1">
+                  <InstagramIcon className="size-3 text-[#E1306C]" />
+                  <span className="font-medium text-cm-indigo">
+                    {instagram.followerCount != null
+                      ? formatCompactCount(instagram.followerCount)
+                      : instagram.handle || "Linked"}
+                  </span>
+                </span>
+              ) : null}
+              {instagram && youtube ? (
+                <span className="h-3 w-px bg-[#E5E7EB]" aria-hidden />
+              ) : null}
+              {youtube ? (
+                <span className="inline-flex items-center gap-1">
+                  <YouTubeIcon className="size-3 text-[#FF0000]" />
+                  <span className="font-medium text-cm-indigo">
+                    {youtube.followerCount != null
+                      ? formatCompactCount(youtube.followerCount)
+                      : youtube.handle || "Linked"}
+                  </span>
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <Link
+              href="/media-kit"
+              className="mt-1.5 block text-[11px] text-[#9CA3AF] hover:text-[#2D3394]"
+            >
+              No socials linked
+            </Link>
+          )}
         </div>
       </div>
 

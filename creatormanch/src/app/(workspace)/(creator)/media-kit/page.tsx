@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { MediaKitEditor } from "@/components/media-kit/media-kit-editor";
@@ -6,7 +7,7 @@ import { getCreatorMediaKitByUserId } from "@/features/media-kit/queries";
 import { requireCreator } from "@/lib/dal";
 import { createSignedObjectUrl } from "@/lib/storage/private";
 
-export default async function CreatorMediaKitEditorPage() {
+async function MediaKitEditorContent() {
   const session = await requireCreator().catch(() => null);
   if (!session) {
     redirect("/login?next=/media-kit");
@@ -17,13 +18,15 @@ export default async function CreatorMediaKitEditorPage() {
     redirect("/onboarding");
   }
 
-  const avatarUrl =
+  const customAvatarUrl =
     kit.owner?.avatarStorageBucket && kit.owner.avatarStorageKey
       ? await createSignedObjectUrl({
           bucket: kit.owner.avatarStorageBucket,
           key: kit.owner.avatarStorageKey,
-        })
+        }).catch(() => null)
       : null;
+
+  const avatarUrl = customAvatarUrl ?? session.authAvatarUrl ?? null;
 
   const completeness = computeCompleteness({
     headline: kit.profile.headline,
@@ -44,5 +47,19 @@ export default async function CreatorMediaKitEditorPage() {
       portfolio={kit.portfolio}
       avatarUrl={avatarUrl}
     />
+  );
+}
+
+export default function CreatorMediaKitEditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-4xl px-6 py-10 text-muted-foreground">
+          Loading media kit…
+        </div>
+      }
+    >
+      <MediaKitEditorContent />
+    </Suspense>
   );
 }
