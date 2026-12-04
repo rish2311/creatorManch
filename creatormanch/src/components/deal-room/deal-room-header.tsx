@@ -15,7 +15,7 @@ export function DealRoomHeader() {
       <div className="flex flex-col gap-1.5">
         <div className="flex min-w-0 items-center gap-x-2.5">
           <Link
-            href="/creator/dashboard"
+            href="/dashboard"
             className="flex shrink-0 items-center gap-1.5"
           >
             <Image
@@ -36,7 +36,7 @@ export function DealRoomHeader() {
             className="flex min-w-0 items-center gap-1 text-[12px]"
           >
             <Link
-              href="/creator/dashboard"
+              href="/dashboard"
               className="shrink-0 font-medium text-[#6B7280] hover:text-[#1D1D4B]"
             >
               Deal Rooms

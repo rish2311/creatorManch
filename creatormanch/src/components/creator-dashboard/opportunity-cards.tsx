@@ -30,7 +30,7 @@ const opportunities: Opportunity[] = [
     ],
     logoBg: "#8B5E3C",
     logoText: "Ethnic Wear",
-    href: "/creator/opportunities",
+    href: "/opportunities",
   },
   {
     id: "minimalist",
@@ -43,7 +43,7 @@ const opportunities: Opportunity[] = [
       "Authentic skincare routine UGC highlighting serum texture, morning routine, and before/after glow.",
     logoBg: "#D4D4D8",
     logoText: "Skincare",
-    href: "/creator/opportunities",
+    href: "/opportunities",
   },
   {
     id: "good-bowl",
@@ -56,7 +56,7 @@ const opportunities: Opportunity[] = [
       "Food reel covering signature bowls, ambience shots, and a tasting reaction for Bengaluru audience.",
     logoBg: "#5C3A21",
     logoText: "The Good Bowl",
-    href: "/creator/opportunities",
+    href: "/opportunities",
   },
 ];
 

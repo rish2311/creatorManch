@@ -16,17 +16,17 @@ import {
 import { cn } from "@/lib/utils";
 
 const menuLinks = [
-  { href: "/creator/dashboard", label: "Home", icon: Home },
-  { href: "/creator/opportunities", label: "Opportunities", icon: Megaphone },
+  { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/opportunities", label: "Opportunities", icon: Megaphone },
   {
-    href: "/deal-room/bunaai-festive",
+    href: "/deals/bunaai-festive",
     label: "Collaboration Manager",
     icon: Users,
   },
-  { href: "/creator/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/creator/earnings", label: "Earnings", icon: IndianRupee },
-  { href: "/creator/messages", label: "Messages", icon: MessageSquare },
-  { href: "/creator/settings", label: "Settings", icon: Settings },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/earnings", label: "Earnings", icon: IndianRupee },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -79,7 +79,7 @@ export function CreatorSidebar({ className }: CreatorSidebarProps) {
         className,
       )}
     >
-      <Link href="/creator/dashboard" className="mb-4 flex items-center gap-2 px-1">
+      <Link href="/dashboard" className="mb-4 flex items-center gap-2 px-1">
         <Image
           src="/logo.svg"
           alt="CreatorManch"
@@ -128,13 +128,12 @@ export function CreatorSidebar({ className }: CreatorSidebarProps) {
           const Icon = link.icon;
           const active =
             pathname === link.href ||
-            (link.href !== "/creator/dashboard" &&
-              pathname.startsWith(link.href));
+            (link.href !== "/dashboard" && pathname.startsWith(link.href));
           const isHome =
-            link.href === "/creator/dashboard" &&
-            (pathname === "/creator/dashboard" || pathname === "/creator");
+            link.href === "/dashboard" &&
+            (pathname === "/dashboard" || pathname === "/");
 
-          const isActive = link.href === "/creator/dashboard" ? isHome : active;
+          const isActive = link.href === "/dashboard" ? isHome : active;
 
           return (
             <Link

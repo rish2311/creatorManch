@@ -47,7 +47,7 @@ export function ProfileCompletion({ percent = 80 }: ProfileCompletionProps) {
           Profile Completion
         </p>
         <Link
-          href="/creator/media-kit"
+          href="/media-kit"
           className="inline-flex h-6 items-center justify-center rounded-md bg-gradient-to-r from-[#F26A36] to-[#E84B2F] px-2.5 text-[10px] font-semibold text-white transition-colors hover:from-[#e05d2c] hover:to-[#d44328]"
         >
           Complete Now

@@ -30,7 +30,7 @@ export default function OnboardingPage() {
           </CardHeader>
           <CardContent>
             <Button className="w-full" asChild>
-              <Link href="/creator/dashboard">Continue as Creator</Link>
+              <Link href="/dashboard">Continue as Creator</Link>
             </Button>
           </CardContent>
         </Card>
@@ -43,7 +43,7 @@ export default function OnboardingPage() {
           </CardHeader>
           <CardContent>
             <Button className="w-full" variant="outline" asChild>
-              <Link href="/brand/campaigns">Continue as Brand</Link>
+              <Link href="/campaigns">Continue as Brand</Link>
             </Button>
           </CardContent>
         </Card>

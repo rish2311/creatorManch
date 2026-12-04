@@ -10,7 +10,7 @@ export default function BrandCampaignsPage() {
         </p>
       </div>
       <Link
-        href="/brand/campaigns/bengaluru-fashion/match"
+        href="/campaigns/bengaluru-fashion/match"
         className="block rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-cm-emerald/40"
       >
         <p className="text-[15px] font-bold text-[#111827]">

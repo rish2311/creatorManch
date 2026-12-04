@@ -7,10 +7,10 @@ import { FileText, LayoutGrid, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/creator/dashboard", icon: LayoutGrid, label: "Dashboard" },
-  { href: "/deal-room/festive-launch", icon: FileText, label: "Deal brief" },
+  { href: "/dashboard", icon: LayoutGrid, label: "Dashboard" },
+  { href: "/deals/festive-launch", icon: FileText, label: "Deal brief" },
   {
-    href: "/deal-room/festive-launch/workspace",
+    href: "/deals/festive-launch/workspace",
     icon: Users,
     label: "Workspace",
   },
@@ -22,7 +22,7 @@ export function IconRail() {
   return (
     <aside className="flex w-12 shrink-0 flex-col items-center border-r border-[#E5E7EB] bg-white py-3">
       <Link
-        href="/creator/dashboard"
+        href="/dashboard"
         className="mb-4 flex size-8 items-center justify-center rounded-full bg-cm-marigold text-[12px] font-bold text-white"
         aria-label="CreatorManch home"
       >

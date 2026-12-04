@@ -3,13 +3,13 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const creatorLinks = [
-  { href: "/creator/dashboard", label: "Dashboard" },
-  { href: "/creator/opportunities", label: "Opportunities" },
-  { href: "/creator/media-kit", label: "Media Kit" },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/opportunities", label: "Opportunities" },
+  { href: "/media-kit", label: "Media Kit" },
 ];
 
 const brandLinks = [
-  { href: "/brand/campaigns", label: "Campaigns" },
+  { href: "/campaigns", label: "Campaigns" },
 ];
 
 type SidebarProps = {
