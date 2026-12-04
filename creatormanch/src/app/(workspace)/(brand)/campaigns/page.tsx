@@ -1,12 +1,18 @@
 import Link from "next/link";
 
+import { assertScaffoldsEnabled } from "@/lib/scaffold-gate";
+
+export const instant = false;
+
 export default function BrandCampaignsPage() {
+  assertScaffoldsEnabled();
+
   return (
     <div className="space-y-5 px-5 py-5">
       <div>
         <h1 className="text-[22px] font-bold text-[#111827]">Campaigns</h1>
         <p className="mt-1 text-[13px] text-[#6B7280]">
-          Open a campaign to shortlist creators and lock escrow.
+          Scaffold preview — campaign builder ships in Sprint 2.
         </p>
       </div>
       <Link
@@ -20,7 +26,7 @@ export default function BrandCampaignsPage() {
           Budget ₹25,000 · 5 Reels · 4/5 creators selected
         </p>
         <span className="mt-3 inline-flex h-9 items-center rounded-lg bg-cm-emerald px-3 text-[12px] font-semibold text-white">
-          Open AI Match
+          Open match preview
         </span>
       </Link>
     </div>

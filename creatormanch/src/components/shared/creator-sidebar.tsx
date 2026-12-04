@@ -3,30 +3,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Home,
-  IndianRupee,
-  Megaphone,
-  MessageSquare,
-  Settings,
-  Users,
-} from "lucide-react";
+import { FileText, Home, Megaphone, Settings } from "lucide-react";
 
+import { scaffoldsEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
-const menuLinks = [
+const baseMenuLinks = [
   { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/media-kit", label: "Media Kit", icon: FileText },
   { href: "/opportunities", label: "Opportunities", icon: Megaphone },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
+
+const scaffoldMenuLinks = [
   {
     href: "/deals/bunaai-festive",
     label: "Collaboration Manager",
-    icon: Users,
+    icon: FileText,
   },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/earnings", label: "Earnings", icon: IndianRupee },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -71,6 +65,9 @@ type CreatorSidebarProps = {
 
 export function CreatorSidebar({ className }: CreatorSidebarProps) {
   const pathname = usePathname();
+  const menuLinks = scaffoldsEnabled()
+    ? [...baseMenuLinks, ...scaffoldMenuLinks]
+    : baseMenuLinks;
 
   return (
     <aside

@@ -24,7 +24,7 @@ export function Navbar() {
             <Link href="/login">Log in</Link>
           </Button>
           <Button asChild>
-            <Link href="/onboarding">Get started</Link>
+            <Link href="/signup">Get started</Link>
           </Button>
         </nav>
       </div>

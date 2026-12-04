@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "CreatorManch — India’s Verified Creator & Brand Marketplace",
   description:
-    "Discover vetted Indian creators, launch campaigns with live budget allocation, and collaborate securely with milestone escrow.",
+    "Discover creators. Collaborate with confidence. Transparent collaboration terms and track every collaboration milestone.",
 };
 
 export default function RootLayout({
