@@ -1,0 +1,30 @@
+-- EXAMPLE ONLY — use when remote DB was created via drizzle-kit push with legacy columns.
+-- Review, rename to a real migration tag, and get approval before any DROP statements.
+
+-- 1) Additive columns / tables (create if not exists patterns as needed)
+ALTER TABLE "creator_packages" ADD COLUMN IF NOT EXISTS "price_paise" integer;
+ALTER TABLE "campaigns" ADD COLUMN IF NOT EXISTS "total_budget_paise" integer;
+ALTER TABLE "deals" ADD COLUMN IF NOT EXISTS "agreed_amount_paise" integer;
+ALTER TABLE "deals" ADD COLUMN IF NOT EXISTS "advance_released_paise" integer;
+
+-- 2) Backfill money (INR rupees → paise)
+UPDATE "creator_packages"
+SET "price_paise" = "price_inr" * 100
+WHERE "price_paise" IS NULL AND "price_inr" IS NOT NULL;
+
+UPDATE "campaigns"
+SET "total_budget_paise" = "total_budget_inr" * 100
+WHERE "total_budget_paise" IS NULL AND "total_budget_inr" IS NOT NULL;
+
+UPDATE "deals"
+SET "agreed_amount_paise" = "agreed_amount_inr" * 100
+WHERE "agreed_amount_paise" IS NULL AND "agreed_amount_inr" IS NOT NULL;
+
+UPDATE "deals"
+SET "advance_released_paise" = "advance_released_inr" * 100
+WHERE "advance_released_paise" IS NULL AND "advance_released_inr" IS NOT NULL;
+
+-- 3) Move social metrics into creator_social_accounts before dropping profile columns
+-- 4) Move featured_reels JSONB into creator_portfolio before dropping
+-- 5) VERIFY row counts
+-- 6) STOP FOR APPROVAL before DROP COLUMN price_inr / instagram_followers / featured_reels / etc.

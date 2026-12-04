@@ -1,62 +1,96 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { ProofPill } from "@/components/shared/proof-pill";
-import { VerifiedBadge } from "@/components/shared/verified-badge";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getPublishedMediaKitByUsername } from "@/features/media-kit/queries";
+import { PublicProfileView } from "@/features/public-profile/view";
+import { createPublishedAssetSignedUrl } from "@/lib/storage/public-access";
+
+/** Public kits read runtime params + DB — do not force instant prerender. */
+export const instant = false;
 
 type PublicProfilePageProps = {
   params: Promise<{ username: string }>;
 };
 
+export async function generateMetadata({
+  params,
+}: PublicProfilePageProps): Promise<Metadata> {
+  const { username } = await params;
+  const kit = await getPublishedMediaKitByUsername(username).catch(() => null);
+
+  if (!kit) {
+    return { title: "Profile not found · CreatorManch" };
+  }
+
+  const title = `${kit.owner.fullName} (@${kit.profile.username}) · CreatorManch`;
+  const description =
+    kit.profile.headline ||
+    kit.profile.bio ||
+    "Creator media kit on CreatorManch";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "profile",
+    },
+  };
+}
+
 async function PublicProfileContent({ params }: PublicProfilePageProps) {
   const { username } = await params;
-
   if (!username) {
     notFound();
   }
 
+  const kit = await getPublishedMediaKitByUsername(username);
+  if (!kit) {
+    notFound();
+  }
+
+  const ownerUserId = kit.owner.id;
+
+  const avatarUrl =
+    kit.owner.avatarStorageBucket && kit.owner.avatarStorageKey
+      ? await createPublishedAssetSignedUrl({
+          ownerUserId,
+          object: {
+            bucket: kit.owner.avatarStorageBucket,
+            key: kit.owner.avatarStorageKey,
+          },
+        })
+      : null;
+
+  const portfolio = await Promise.all(
+    kit.portfolio.map(async (item) => ({
+      id: item.id,
+      title: item.title,
+      externalUrl: item.externalUrl,
+      thumbnailUrl:
+        item.thumbnailBucket && item.thumbnailKey
+          ? await createPublishedAssetSignedUrl({
+              ownerUserId,
+              object: {
+                bucket: item.thumbnailBucket,
+                key: item.thumbnailKey,
+              },
+            })
+          : null,
+    })),
+  );
+
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-12">
-      <div className="mb-8 space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-cm-indigo capitalize">
-            {username}
-          </h1>
-          <VerifiedBadge />
-        </div>
-        <p className="text-muted-foreground">
-          Live Media Kit scaffold — wire Drizzle creator profile data next.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">Fashion</Badge>
-          <Badge variant="secondary">Lifestyle</Badge>
-          <Badge variant="secondary">Bengaluru</Badge>
-        </div>
-      </div>
-
-      <div className="mb-8 flex flex-wrap gap-2">
-        <ProofPill label="Engagement" value="4.8%" />
-        <ProofPill label="Collabs" value="24" />
-        <ProofPill label="On-time" value="98%" />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Rate card</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>
-            Package shelf, audience donut, and featured reels components will
-            render here from `creator_packages` + `creator_profiles`.
-          </p>
-          <p className="font-mono text-base font-semibold text-cm-indigo">
-            ₹4,800 · 1 Reel + Story
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+    <PublicProfileView
+      profile={kit.profile}
+      displayName={kit.owner.fullName}
+      avatarUrl={avatarUrl}
+      socialAccounts={kit.socialAccounts}
+      portfolio={portfolio}
+      packages={kit.packages}
+    />
   );
 }
 

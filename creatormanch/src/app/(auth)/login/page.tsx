@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,8 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { signInWithPassword } from "@/features/auth/actions";
+import {
+  AuthForm,
+  EmailField,
+  PasswordField,
+} from "@/features/auth/auth-form";
+import { GoogleButton } from "@/features/auth/google-button";
 
 export default function LoginPage() {
   return (
@@ -22,18 +26,22 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="you@brand.in" />
+          <GoogleButton />
+          <div className="relative text-center text-xs text-muted-foreground">
+            <span className="bg-card px-2">or email</span>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" />
-          </div>
-          <Button className="w-full">Continue</Button>
+          <AuthForm action={signInWithPassword} submitLabel="Continue">
+            <EmailField />
+            <PasswordField />
+          </AuthForm>
+          <p className="text-center text-sm text-muted-foreground">
+            <Link href="/forgot-password" className="text-cm-royal">
+              Forgot password?
+            </Link>
+          </p>
           <p className="text-center text-sm text-muted-foreground">
             New here?{" "}
-            <Link href="/onboarding" className="font-medium text-cm-royal">
+            <Link href="/signup" className="font-medium text-cm-royal">
               Create an account
             </Link>
           </p>

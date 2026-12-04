@@ -13,19 +13,18 @@ export default function MarketingHomePage() {
             India’s verified creator marketplace
           </p>
           <h1 className="text-4xl font-bold tracking-tight text-cm-indigo sm:text-5xl">
-            Match brands with vetted creators. Close deals with escrow.
+            Discover creators. Collaborate with confidence.
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            CreatorManch Phase 1 foundation is live — design system, schema, auth
-            plumbing, and workspace routes are ready for Screen 1.
+            India&apos;s professional network for creators and brands
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button size="lg" asChild>
-            <Link href="/onboarding">Start onboarding</Link>
+            <Link href="/signup">Get started</Link>
           </Button>
           <Button size="lg" variant="outline" asChild>
-            <Link href="/ananya">Preview media kit</Link>
+            <Link href="/login">Log in</Link>
           </Button>
         </div>
       </main>
