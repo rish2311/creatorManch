@@ -1,4 +1,15 @@
+import { formatInrFromPaise } from "@/lib/money";
 import { cn } from "@/lib/utils";
+
+type StatCardsProps = {
+  totalReach: number | null;
+  socialAccountsCount: number;
+  isPublished: boolean;
+  activePackagesCount: number;
+  completedCollabsCount: number;
+  activeDealsCount: number;
+  earningsPaise: number;
+};
 
 type StatCard = {
   label: string;
@@ -7,47 +18,80 @@ type StatCard = {
   valueClassName?: string;
 };
 
-const stats: StatCard[] = [
-  {
-    label: "Profile Views",
-    value: "12,460",
-    footer: (
-      <span className="inline-flex rounded-full bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-semibold text-[#059669]">
-        +12.4% this month
-      </span>
-    ),
-  },
-  {
-    label: "Campaign Invites",
-    value: "24",
-    footer: (
-      <span className="inline-flex rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-semibold text-[#DC2626]">
-        3 New
-      </span>
-    ),
-  },
-  {
-    label: "Completed Collabs",
-    value: "18",
-    footer: (
-      <span className="text-[11px] font-medium text-[#9CA3AF]">
-        Active pipeline
-      </span>
-    ),
-  },
-  {
-    label: "Earnings",
-    value: "₹3,24,000",
-    valueClassName: "text-[#059669]",
-    footer: (
-      <span className="inline-flex rounded-full bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-semibold text-[#059669]">
-        +18% growth
-      </span>
-    ),
-  },
-];
+function formatReach(count: number | null): string {
+  if (count == null || count === 0) return "—";
+  if (count >= 1_000_000) {
+    const val = count / 1_000_000;
+    return `${Number.isInteger(val) ? val : val.toFixed(1)}M`;
+  }
+  if (count >= 1_000) {
+    const val = count / 1_000;
+    return `${val >= 100 || Number.isInteger(val) ? Math.round(val) : val.toFixed(1)}K`;
+  }
+  return count.toLocaleString("en-IN");
+}
 
-export function StatCards() {
+export function StatCards({
+  totalReach,
+  socialAccountsCount,
+  isPublished,
+  activePackagesCount,
+  completedCollabsCount,
+  activeDealsCount,
+  earningsPaise,
+}: StatCardsProps) {
+  const stats: StatCard[] = [
+    {
+      label: "Total Reach",
+      value: formatReach(totalReach),
+      footer: (
+        <span className="text-[11px] font-medium text-[#9CA3AF]">
+          {socialAccountsCount > 0
+            ? `${socialAccountsCount} linked ${socialAccountsCount === 1 ? "account" : "accounts"}`
+            : "No social accounts"}
+        </span>
+      ),
+    },
+    {
+      label: "Media Kit",
+      value: isPublished ? "Published" : "Draft",
+      footer: (
+        <span
+          className={cn(
+            "inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold",
+            isPublished
+              ? "bg-[#D1FAE5] text-[#059669]"
+              : "bg-[#FEF3C7] text-[#B45309]",
+          )}
+        >
+          {activePackagesCount}{" "}
+          {activePackagesCount === 1 ? "active package" : "active packages"}
+        </span>
+      ),
+    },
+    {
+      label: "Completed Collabs",
+      value: String(completedCollabsCount),
+      footer: (
+        <span className="text-[11px] font-medium text-[#9CA3AF]">
+          {activeDealsCount > 0
+            ? `${activeDealsCount} active in pipeline`
+            : "No active deals"}
+        </span>
+      ),
+    },
+    {
+      label: "Earnings",
+      value: formatInrFromPaise(earningsPaise),
+      valueClassName: earningsPaise > 0 ? "text-[#059669]" : undefined,
+      footer: (
+        <span className="text-[11px] font-medium text-[#9CA3AF]">
+          {earningsPaise > 0 ? "Total paid out" : "No payouts yet"}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
       {stats.map((stat) => (

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { io } from "next/cache";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -30,8 +31,11 @@ async function loadAppUser(userId: string): Promise<AppUser | null> {
 export async function getAuthenticatedUser(): Promise<{
   authUserId: string;
   email: string;
+  authAvatarUrl: string | null;
   appUser: AppUser | null;
 } | null> {
+  await io();
+
   try {
     const supabase = await createClient();
     const {
@@ -43,10 +47,18 @@ export async function getAuthenticatedUser(): Promise<{
       return null;
     }
 
+    const rawAvatar =
+      user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? null;
+    const authAvatarUrl =
+      typeof rawAvatar === "string" && rawAvatar.startsWith("https://")
+        ? rawAvatar
+        : null;
+
     const appUser = await loadAppUser(user.id);
     return {
       authUserId: user.id,
       email: user.email ?? "",
+      authAvatarUrl,
       appUser,
     };
   } catch (error) {
@@ -77,6 +89,7 @@ export async function requireAuthenticatedUser() {
   return session as {
     authUserId: string;
     email: string;
+    authAvatarUrl: string | null;
     appUser: AppUser;
   };
 }

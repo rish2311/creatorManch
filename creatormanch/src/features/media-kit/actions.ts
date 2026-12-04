@@ -99,6 +99,7 @@ export async function updateMediaKitProfile(
       .where(eq(creatorProfiles.id, profile.id));
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     revalidatePath(`/${previousUsername}`);
     revalidatePath(`/${parsed.data.username}`);
     return { success: "Profile saved." };
@@ -157,6 +158,7 @@ export async function upsertSocialAccount(
     }
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     return { success: "Social account saved." };
   } catch (error) {
     return {
@@ -207,6 +209,7 @@ export async function addPortfolioItem(
     });
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     return { success: "Portfolio item added." };
   } catch (error) {
     return {
@@ -256,6 +259,7 @@ export async function addPackage(
     });
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     return { success: "Package added." };
   } catch (error) {
     return {
@@ -306,6 +310,7 @@ export async function uploadAvatar(
     }
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     return { success: "Avatar uploaded." };
   } catch (error) {
     return {
@@ -348,6 +353,7 @@ export async function setPublishState(publish: boolean): Promise<MediaKitActionS
       .where(eq(creatorProfiles.id, profile.id));
 
     revalidatePath("/media-kit");
+    revalidatePath("/dashboard");
     revalidatePath(`/${profile.username}`);
     if (session.appUser) {
       revalidatePath(`/${profile.username}`);

@@ -1,13 +1,16 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
+  brandProfiles,
+  campaigns,
   creatorPackages,
   creatorPortfolio,
   creatorProfiles,
   creatorSocialAccounts,
+  deals,
   users,
 } from "@/db/schema";
 
@@ -98,6 +101,52 @@ export async function getPublishedMediaKitByUsername(username: string) {
     socialAccounts,
     portfolio,
     packages,
+  };
+}
+
+export async function getCreatorDashboardData(userId: string) {
+  const kit = await getCreatorMediaKitByUserId(userId);
+  if (!kit) {
+    return null;
+  }
+
+  const [creatorDeals, activeCampaigns] = await Promise.all([
+    db
+      .select({
+        id: deals.id,
+        stage: deals.stage,
+        agreedAmountPaise: deals.agreedAmountPaise,
+        deadline: deals.deadline,
+        createdAt: deals.createdAt,
+        campaignTitle: campaigns.title,
+        brandName: brandProfiles.brandName,
+      })
+      .from(deals)
+      .innerJoin(campaigns, eq(campaigns.id, deals.campaignId))
+      .innerJoin(brandProfiles, eq(brandProfiles.id, deals.brandId))
+      .where(eq(deals.creatorId, kit.profile.id))
+      .orderBy(asc(deals.deadline)),
+    db
+      .select({
+        id: campaigns.id,
+        title: campaigns.title,
+        niche: campaigns.niche,
+        targetCity: campaigns.targetCity,
+        totalBudgetPaise: campaigns.totalBudgetPaise,
+        deliverableSummary: campaigns.deliverableSummary,
+        brandName: brandProfiles.brandName,
+      })
+      .from(campaigns)
+      .innerJoin(brandProfiles, eq(brandProfiles.id, campaigns.brandId))
+      .where(eq(campaigns.status, "active"))
+      .orderBy(desc(campaigns.createdAt))
+      .limit(3),
+  ]);
+
+  return {
+    kit,
+    deals: creatorDeals,
+    activeCampaigns,
   };
 }
 
