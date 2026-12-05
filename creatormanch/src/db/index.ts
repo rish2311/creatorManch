@@ -16,9 +16,10 @@ export type Database = PostgresJsDatabase<typeof schema>;
 const globalForDb = globalThis as unknown as {
   __cmSql?: ReturnType<typeof postgres>;
   __cmDb?: Database;
+  __cmDbUrl?: string;
 };
 
-function createDb(): Database {
+function getOrCreateDb(): Database {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error(
@@ -26,21 +27,27 @@ function createDb(): Database {
     );
   }
 
-  const client =
-    globalForDb.__cmSql ??
-    postgres(connectionString, { prepare: false, max: 10 });
-
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.__cmSql = client;
+  if (globalForDb.__cmDb && globalForDb.__cmDbUrl === connectionString) {
+    return globalForDb.__cmDb;
   }
 
-  return drizzle(client, { schema });
+  if (globalForDb.__cmSql) {
+    void globalForDb.__cmSql.end({ timeout: 0 }).catch(() => {});
+  }
+
+  const client = postgres(connectionString, { prepare: false, max: 10 });
+  const instance = drizzle(client, { schema });
+
+  globalForDb.__cmSql = client;
+  globalForDb.__cmDb = instance;
+  globalForDb.__cmDbUrl = connectionString;
+
+  return instance;
 }
 
 export const db: Database = new Proxy({} as Database, {
   get(_target, prop, receiver) {
-    const instance = globalForDb.__cmDb ?? createDb();
-    globalForDb.__cmDb = instance;
+    const instance = getOrCreateDb();
     return Reflect.get(instance, prop, receiver);
   },
 });

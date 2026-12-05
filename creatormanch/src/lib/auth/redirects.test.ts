@@ -7,9 +7,9 @@ import {
 } from "@/lib/auth/redirects";
 
 describe("auth redirects", () => {
-  it("allows recovery paths without treating them as workspace", () => {
+  it("allows recovery and Better Auth API paths without treating them as workspace", () => {
     expect(isAuthPublicPath("/reset-password")).toBe(true);
-    expect(isAuthPublicPath("/auth/confirm")).toBe(true);
+    expect(isAuthPublicPath("/api/auth/callback/google")).toBe(true);
     expect(isWorkspacePath("/reset-password")).toBe(false);
   });
 

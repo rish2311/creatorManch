@@ -15,6 +15,13 @@
       "when": 1740000001000,
       "tag": "0001_rls_revoke_browser",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1740000002000,
+      "tag": "0002_better_auth",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,13 @@
 "use server";
 
+import { APIError } from "better-auth/api";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { eq } from "drizzle-orm";
+
+import { db } from "@/db";
+import { user as authUser } from "@/db/schema";
 import { ensureAppUser } from "@/features/auth/ensure-user";
 import {
   forgotPasswordSchema,
@@ -9,17 +15,42 @@ import {
   resetPasswordSchema,
   signupSchema,
 } from "@/features/auth/schemas";
-import { mapAuthErrorMessage } from "@/lib/auth/supabase-errors";
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth";
+import { mapAuthErrorMessage } from "@/lib/auth/errors-map";
+import { safeInternalPath } from "@/lib/auth/redirects";
 
 function appUrl() {
-  return process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  return (
+    process.env.BETTER_AUTH_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    "http://localhost:3000"
+  );
 }
 
 export type AuthActionState = {
   error?: string;
   success?: string;
 };
+
+function errorMessage(error: unknown): string {
+  if (error instanceof APIError) {
+    return mapAuthErrorMessage(error.message);
+  }
+  if (error instanceof Error) {
+    return mapAuthErrorMessage(error.message);
+  }
+  return "Something went wrong. Please try again.";
+}
+
+function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string" &&
+    String((error as { digest: string }).digest).startsWith("NEXT_REDIRECT")
+  );
+}
 
 export async function signUpWithPassword(
   _prev: AuthActionState,
@@ -39,23 +70,36 @@ export async function signUpWithPassword(
     return { error: "Please complete all required fields and consents." };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${appUrl()}/auth/confirm`,
-    },
-  });
+  let signedIn = false;
 
-  if (error) {
-    return { error: mapAuthErrorMessage(error.message) };
+  try {
+    const result = await auth.api.signUpEmail({
+      body: {
+        email: parsed.data.email,
+        password: parsed.data.password,
+        name: parsed.data.fullName,
+        callbackURL: `${appUrl()}/onboarding`,
+      },
+      headers: await headers(),
+    });
+
+    signedIn = Boolean(result.token);
+  } catch (error) {
+    if (isNextRedirect(error)) throw error;
+    return { error: errorMessage(error) };
   }
 
-  if (data.user) {
+  // Resolve the real auth row by email so synthetic enumeration responses
+  // never create orphan application users.
+  const [persisted] = await db
+    .select({ id: authUser.id })
+    .from(authUser)
+    .where(eq(authUser.email, parsed.data.email))
+    .limit(1);
+
+  if (persisted) {
     await ensureAppUser({
-      id: data.user.id,
+      id: persisted.id,
       email: parsed.data.email,
       fullName: parsed.data.fullName,
       termsAccepted: true,
@@ -65,7 +109,7 @@ export async function signUpWithPassword(
     });
   }
 
-  if (data.session) {
+  if (signedIn) {
     redirect("/onboarding");
   }
 
@@ -87,22 +131,33 @@ export async function signInWithPassword(
     return { error: "Enter a valid email and password." };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const next = safeInternalPath(
+    String(formData.get("next") || ""),
+    "/onboarding",
+  );
 
-  if (error) {
-    return { error: mapAuthErrorMessage(error.message) };
-  }
-
-  if (data.user) {
-    await ensureAppUser({
-      id: data.user.id,
-      email: data.user.email ?? parsed.data.email,
-      fullName: data.user.user_metadata?.full_name,
+  try {
+    const result = await auth.api.signInEmail({
+      body: {
+        email: parsed.data.email,
+        password: parsed.data.password,
+      },
+      headers: await headers(),
     });
+
+    if (result.user) {
+      await ensureAppUser({
+        id: result.user.id,
+        email: result.user.email,
+        fullName: result.user.name,
+      });
+    }
+  } catch (error) {
+    if (isNextRedirect(error)) throw error;
+    return { error: errorMessage(error) };
   }
 
-  redirect("/onboarding");
+  redirect(next);
 }
 
 export async function requestPasswordReset(
@@ -116,18 +171,18 @@ export async function requestPasswordReset(
     return { error: "Enter a valid email." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${appUrl()}/reset-password`,
-  });
-
-  if (error) {
-    // Do not reveal whether the account exists; still surface rate-limit clearly.
-    const mapped = mapAuthErrorMessage(error.message);
-    if (mapped !== error.message) {
+  try {
+    await auth.api.requestPasswordReset({
+      body: {
+        email: parsed.data.email,
+        redirectTo: `${appUrl()}/reset-password`,
+      },
+    });
+  } catch (error) {
+    const mapped = errorMessage(error);
+    if (mapped.includes("Too many attempts") || mapped.includes("Captcha")) {
       return { error: mapped };
     }
-    return { success: "If that email exists, a reset link is on the way." };
   }
 
   return { success: "If that email exists, a reset link is on the way." };
@@ -144,20 +199,31 @@ export async function updatePassword(
     return { error: "Password must be at least 8 characters." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({
-    password: parsed.data.password,
-  });
-
-  if (error) {
-    return { error: mapAuthErrorMessage(error.message) };
+  const token = String(formData.get("token") || "");
+  if (!token) {
+    return {
+      error: "Reset link is missing or expired. Request a new one.",
+    };
   }
 
-  redirect("/onboarding");
+  try {
+    await auth.api.resetPassword({
+      body: {
+        newPassword: parsed.data.password,
+        token,
+      },
+    });
+  } catch (error) {
+    if (isNextRedirect(error)) throw error;
+    return { error: errorMessage(error) };
+  }
+
+  redirect("/login?reset=success");
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  await auth.api.signOut({
+    headers: await headers(),
+  });
   redirect("/");
 }

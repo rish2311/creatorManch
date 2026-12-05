@@ -1,13 +1,15 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { io } from "next/cache";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { ensureAppUser } from "@/features/auth/ensure-user";
+import { auth } from "@/lib/auth";
 import { AuthError } from "@/lib/auth/errors";
 import { hasCompletedConsents } from "@/lib/consents";
-import { createClient } from "@/lib/supabase/server";
 
 export type AppUser = typeof users.$inferSelect;
 
@@ -19,7 +21,8 @@ async function loadAppUser(userId: string): Promise<AppUser | null> {
       .where(eq(users.id, userId))
       .limit(1);
     return rows[0] ?? null;
-  } catch {
+  } catch (error) {
+    console.error("[dal] loadAppUser failed:", error);
     throw new AuthError(
       "Unable to verify account identity",
       "MISCONFIGURED",
@@ -27,7 +30,7 @@ async function loadAppUser(userId: string): Promise<AppUser | null> {
   }
 }
 
-/** Authoritative identity — uses getUser(), never getSession(). */
+/** Authoritative identity — validates Better Auth session server-side. */
 export async function getAuthenticatedUser(): Promise<{
   authUserId: string;
   email: string;
@@ -37,27 +40,39 @@ export async function getAuthenticatedUser(): Promise<{
   await io();
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
 
-    if (error || !user) {
+    if (!session?.user) {
       return null;
     }
 
-    const rawAvatar =
-      user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? null;
+    const rawAvatar = session.user.image;
     const authAvatarUrl =
       typeof rawAvatar === "string" && rawAvatar.startsWith("https://")
         ? rawAvatar
         : null;
 
-    const appUser = await loadAppUser(user.id);
+    let appUser = await loadAppUser(session.user.id);
+
+    // Heal legacy / OAuth sessions where auth.user exists but users.id differs.
+    if (!appUser && session.user.email) {
+      try {
+        appUser = await ensureAppUser({
+          id: session.user.id,
+          email: session.user.email,
+          fullName: session.user.name,
+        });
+      } catch (error) {
+        console.error("[dal] ensureAppUser heal failed:", error);
+        appUser = null;
+      }
+    }
+
     return {
-      authUserId: user.id,
-      email: user.email ?? "",
+      authUserId: session.user.id,
+      email: session.user.email ?? "",
       authAvatarUrl,
       appUser,
     };

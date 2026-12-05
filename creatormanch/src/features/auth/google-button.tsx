@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth-client";
+import { safeInternalPath } from "@/lib/auth/redirects";
 
 type GoogleButtonProps = {
   next?: string;
@@ -20,16 +21,13 @@ export function GoogleButton({
   async function onClick() {
     setPending(true);
     setError(null);
-    const supabase = createClient();
-    const origin = window.location.origin;
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+    const callbackURL = safeInternalPath(next, "/onboarding");
+    const { error: oauthError } = await authClient.signIn.social({
       provider: "google",
-      options: {
-        redirectTo: `${origin}/api/auth/callback?next=${encodeURIComponent(next)}`,
-      },
+      callbackURL,
     });
     if (oauthError) {
-      setError(oauthError.message);
+      setError(oauthError.message ?? "Google sign-in failed.");
       setPending(false);
     }
   }

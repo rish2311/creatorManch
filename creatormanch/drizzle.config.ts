@@ -1,5 +1,8 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+
+loadEnv({ path: ".env.local" });
+loadEnv();
 
 const migrationUrl =
   process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
