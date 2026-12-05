@@ -3,8 +3,7 @@ const AUTH_PUBLIC_PREFIXES = [
   "/signup",
   "/forgot-password",
   "/reset-password",
-  "/auth/confirm",
-  "/api/auth/callback",
+  "/api/auth",
 ];
 
 const WORKSPACE_PREFIXES = [

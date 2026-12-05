@@ -11,6 +11,16 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+export {
+  account,
+  accountRelations,
+  session,
+  sessionRelations,
+  user,
+  userRelations,
+  verification,
+} from "./auth-schema";
+
 export const userRoleEnum = pgEnum("user_role", ["creator", "brand"]);
 export const onboardingStepEnum = pgEnum("onboarding_step", [
   "auth_complete",

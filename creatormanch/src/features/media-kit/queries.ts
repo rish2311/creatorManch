@@ -53,6 +53,11 @@ export async function getCreatorMediaKitByUserId(userId: string) {
 }
 
 export async function getPublishedMediaKitByUsername(username: string) {
+  const normalized = username.trim().toLowerCase();
+  if (!normalized || normalized.includes(".")) {
+    return null;
+  }
+
   const rows = await db
     .select({
       profile: creatorProfiles,
@@ -62,7 +67,7 @@ export async function getPublishedMediaKitByUsername(username: string) {
     .innerJoin(users, eq(users.id, creatorProfiles.userId))
     .where(
       and(
-        eq(creatorProfiles.username, username.toLowerCase()),
+        eq(creatorProfiles.username, normalized),
         eq(creatorProfiles.isPublished, true),
         eq(users.accountStatus, "active"),
       ),

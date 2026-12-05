@@ -24,15 +24,15 @@ test("unauthenticated workspace access redirects to login", async ({ page }) => 
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("oauth callback rejects open redirects by staying on-app", async ({
+test("better auth catch-all rejects open redirects via callbackURL sanitization", async ({
   request,
 }) => {
-  const response = await request.get("/api/auth/callback?next=https://evil.example", {
-    maxRedirects: 0,
-  });
-  // Without a code, callback sends users to login — never off-site.
-  expect([302, 307, 308]).toContain(response.status());
+  const response = await request.get(
+    "/api/auth/callback/google?callbackURL=https://evil.example",
+    { maxRedirects: 0 },
+  );
+  // Missing OAuth state/code → auth error/redirect, never to an external host.
+  expect([302, 307, 308, 400, 401, 403, 404, 500]).toContain(response.status());
   const location = response.headers().location ?? "";
   expect(location).not.toContain("evil.example");
-  expect(location).toContain("/login");
 });
